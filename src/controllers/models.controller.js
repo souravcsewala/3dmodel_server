@@ -1,8 +1,17 @@
+import fs from 'fs';
+import path from 'path';
 import { UploadedModel } from '../models/UploadedModel.js';
 import { dbReady } from '../config/db.js';
 import { UPLOADS_ROOT } from '../config/paths.js';
 import { getLibraryModels } from '../services/libraryModels.js';
 import { getUploadsFromDisk } from '../services/uploadedModels.js';
+
+function resolveUploadFile(filename) {
+  if (!filename || /[\\/]|\.\./.test(filename)) return null;
+  const resolved = path.resolve(path.join(UPLOADS_ROOT, filename));
+  if (!resolved.startsWith(path.resolve(UPLOADS_ROOT))) return null;
+  return resolved;
+}
 
 function uploadMeta(file, extra = {}) {
   const originalName = file.originalname;
@@ -60,6 +69,46 @@ export async function uploadModel(req, res, next) {
         source: 'upload',
         ...base,
         createdAt,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+}
+
+export async function deleteUpload(req, res, next) {
+  try {
+    const { filename } = req.params;
+    const filePath = resolveUploadFile(filename);
+    if (!filePath) {
+      return res.status(400).json({ success: false, message: 'Invalid filename' });
+    }
+
+    let fileRemoved = false;
+    if (fs.existsSync(filePath)) {
+      fs.unlinkSync(filePath);
+      fileRemoved = true;
+    }
+
+    let dbRemoved = 0;
+    if (dbReady()) {
+      const result = await UploadedModel.deleteOne({
+        $or: [{ filename }, { url: `/uploads/${filename}` }],
+      });
+      dbRemoved = result.deletedCount;
+    }
+
+    if (!fileRemoved && dbRemoved === 0) {
+      return res.status(404).json({ success: false, message: 'Upload not found' });
+    }
+
+    res.json({
+      success: true,
+      data: {
+        filename,
+        url: `/uploads/${filename}`,
+        fileRemoved,
+        dbRemoved: dbRemoved > 0,
       },
     });
   } catch (err) {
