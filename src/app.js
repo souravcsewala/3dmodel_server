@@ -7,16 +7,17 @@ import settingsRoutes from './routes/settings.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 import { dbReady } from './config/db.js';
 import { UPLOADS_ROOT } from './config/paths.js';
+import { getClientUrl } from './config/appConfig.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function createApp() {
   const app = express();
-  const clientUrl = process.env.CLIENT_URL || 'http://localhost:5173';
+  const clientUrl = getClientUrl();
 
   app.use(
     cors({
-      origin: [clientUrl, 'http://127.0.0.1:5173'],
+      origin: [clientUrl, 'http://localhost:5173', 'http://127.0.0.1:5173'],
       credentials: true,
     })
   );
