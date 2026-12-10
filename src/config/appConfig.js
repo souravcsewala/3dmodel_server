@@ -5,15 +5,15 @@
 export const appConfig = {
   port: 5000,
 
-  isLive: false,
+  isLive: true,
 
   // ——— Local ———
   clientUrl: 'http://localhost:5173',
   publicApiUrl: 'http://localhost:5000',
 
-  // ——— Live (deploy এর সময় ভরুন) ———
-  liveClientUrl: 'https://YOUR-FRONTEND.vercel.app',
-  livePublicApiUrl: 'https://YOUR-API.onrender.com',
+  // ——— Live ———
+  liveClientUrl: 'https://threedmodel-ui.onrender.com',
+  livePublicApiUrl: 'https://threedmodel-server-9l09.onrender.com',
 };
 
 export function getClientUrl() {
